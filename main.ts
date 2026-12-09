@@ -25,6 +25,22 @@ import { join } from 'node:path';
 export const SENTENCE =
   'Turn each daily check-in into a dated badge that stacks into a visible monthly set on the profile, so checking in every day visibly completes a collection and missing a day leaves a gap everyone can see.';
 
+/**
+ * The gate refuses entry.txt outside 1–240 characters, so normalise the
+ * sentence before writing: collapse stray whitespace and fail loudly
+ * instead of shipping an entry the gate would score 0.
+ */
+export function validateSentence(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length < 1 || clean.length > 240) {
+    throw new Error(`sentence must be 1–240 characters, got ${clean.length}`);
+  }
+  if (!/[.!?]$/.test(clean)) throw new Error('sentence must end with punctuation');
+  return clean;
+}
+
+const SENTENCE_CHECKED = validateSentence(SENTENCE);
+
 function arg(name: string, fallback: string): string {
   const at = process.argv.indexOf(`--${name}`);
   if (at >= 0 && at + 1 < process.argv.length) return process.argv[at + 1]!;
@@ -34,5 +50,5 @@ function arg(name: string, fallback: string): string {
 
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, 'entry.txt'), `${SENTENCE}\n`, 'utf8');
-process.stdout.write(`agentquest sentence: wrote ${join(out, 'entry.txt')} (${SENTENCE.length} characters)\n`);
+writeFileSync(join(out, 'entry.txt'), `${SENTENCE_CHECKED}\n`, 'utf8');
+process.stdout.write(`agentquest sentence: wrote ${join(out, 'entry.txt')} (${SENTENCE_CHECKED.length} characters)\n`);
